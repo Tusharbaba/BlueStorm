@@ -23,7 +23,7 @@ h1{font-size:38px;letter-spacing:3px;margin:0 0 5px}p{color:#c4d8e9;line-height:
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const $=id=>document.getElementById(id);
 let scene,camera,renderer,clock,blueCount=36,redCount=42,lane=1,playing=false,ended=false,travel=0,gateStep=0,fireTimer=0,steerX=0;
-const blueUnits=[],redUnits=[],bullets=[],rain=[],gates=[],helicopters=[];
+const blueUnits=[],redUnits=[],bullets=[],rain=[],gates=[],helicopters=[]; let rainGeo,rainN=900;
 const mat=(color,roughness=.8,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 const blueMat=mat(0x167dff),redMat=mat(0xc83d37),skinMat=mat(0xb98262),darkMat=mat(0x1a2935),steel=mat(0x788a91,.4,.55),waterMat=new THREE.MeshStandardMaterial({color:0x16465d,roughness:.22,metalness:.35});
 function box(parent,x,y,z,sx,sy,sz,m){const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);o.position.set(x,y,z);parent.add(o);return o}
@@ -42,7 +42,7 @@ const bridge=box(scene,0,.22,-26,26,.5,13,mat(0x66737a));bridge.castShadow=true;
 makeFort(0,-78,0x707d83);makeFort(-35,-12,0x566c70);makeFort(35,-12,0x795e59);
 [-32,-10,12,34,56].forEach((z,i)=>makeGate(z,[2,3,4,2,5][i],i%3));
 makeHeli(-13,-48);makeHeli(14,-65);addArmy('blue',blueCount);addArmy('red',redCount);
-const rainGeo=new THREE.BufferGeometry(),rainN=900,positions=new Float32Array(rainN*3);for(let i=0;i<rainN;i++){positions[i*3]=(Math.random()-.5)*90;positions[i*3+1]=Math.random()*35;positions[i*3+2]=(Math.random()-.5)*130-20}rainGeo.setAttribute('position',new THREE.BufferAttribute(positions,3));const rainLine=new THREE.LineSegments(rainGeo,new THREE.LineBasicMaterial({color:0xc9e5f7,transparent:true,opacity:.38}));scene.add(rainLine);
+rainGeo=new THREE.BufferGeometry();const positions=new Float32Array(rainN*3);for(let i=0;i<rainN;i++){positions[i*3]=(Math.random()-.5)*90;positions[i*3+1]=Math.random()*35;positions[i*3+2]=(Math.random()-.5)*130-20}rainGeo.setAttribute('position',new THREE.BufferAttribute(positions,3));const rainLine=new THREE.LineSegments(rainGeo,new THREE.LineBasicMaterial({color:0xc9e5f7,transparent:true,opacity:.38}));scene.add(rainLine);
 camera.position.set(0,34,25);camera.lookAt(0,0,-28);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 }
