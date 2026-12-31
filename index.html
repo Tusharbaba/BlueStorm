@@ -1,83 +1,77 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#071522"><title>BlueStorm — 3D Battle</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#071522"><title>BlueStorm — Crowd Assault</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#071522;color:#fff;font-family:system-ui,-apple-system,Segoe UI,sans-serif;touch-action:none}canvas{display:block}
-#hud{position:fixed;inset:10px 10px auto;display:flex;justify-content:space-between;gap:7px;pointer-events:none}.chip{background:#071522d9;border:1px solid #9ac7e966;border-radius:12px;padding:8px 10px;font-size:12px;font-weight:850;box-shadow:0 3px 16px #0007}
-#hint{position:fixed;top:58px;left:50%;transform:translateX(-50%);font-size:11px;color:#d8eaff;background:#071522a8;padding:6px 10px;border-radius:20px;white-space:nowrap}
-#controls{position:fixed;bottom:15px;left:0;right:0;display:flex;justify-content:center;gap:9px;align-items:center}
-button{background:#092a49e8;color:white;border:1px solid #8dc4f488;border-radius:14px;padding:12px 15px;font-size:13px;font-weight:850;box-shadow:0 5px 18px #0008}button:active{transform:scale(.96);background:#1269ad}
-#overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:22px;background:linear-gradient(#061321b8,#061321e8)}
-.panel{width:min(420px,100%);text-align:center;background:#0b2238ed;border:1px solid #7eb8e477;border-radius:23px;padding:25px;box-shadow:0 20px 70px #000b}
-h1{font-size:38px;letter-spacing:3px;margin:0 0 5px}p{color:#c4d8e9;line-height:1.5}.primary{width:100%;margin-top:10px;background:linear-gradient(135deg,#148aff,#0750a9);font-size:17px}
-#status{position:fixed;top:92px;left:50%;transform:translateX(-50%);font-size:12px;font-weight:800;text-shadow:0 2px 8px #000;pointer-events:none}
-</style>
-</head>
-<body>
-<div id="boot-error" style="display:none;position:fixed;z-index:9999;inset:0;background:#071522;color:#fff;padding:28px;font:16px system-ui;overflow:auto"><h2>BLUESTORM LOAD ERROR</h2><p id="boot-message">Game load nahi ho paya.</p><p>Internet connection check karke page dobara kholo. Error text support ke liye hai.</p></div>
-<div id="hud"><div class="chip">🔵 BLUE <span id="blue">36</span></div><div class="chip">BLUESTORM 3D</div><div class="chip">🔴 RED <span id="red">42</span></div></div>
-<div id="hint">SCREEN PAR UNGLI RAKHKAR LEFT–RIGHT DRAG KARO</div><div id="status">MISSION: APNI BLUE ARMY KO GATE KI TARAF LE JAO</div>
-<div id="overlay"><div class="panel"><h1>BLUESTORM</h1><b style="color:#7fc5ff;letter-spacing:3px">3D AERIAL WARFARE</b><p>Lead your blue commando squad through the multiplier gates. Build your army, cross the river and storm the red fortress.</p><p style="font-size:12px">Full-screen touch steering • Fixed aerial battlefield camera</p><button class="primary" id="start">START MISSION</button></div></div>
+#game{position:fixed;inset:0}#hud{position:fixed;top:max(9px,env(safe-area-inset-top));left:9px;right:9px;display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:start;pointer-events:none}.badge{background:#071827dc;border:1px solid #ffffff38;border-radius:13px;padding:7px 9px;box-shadow:0 4px 16px #0007;font-size:11px;font-weight:800}.blue{border-color:#319bff}.red{border-color:#ff5757;text-align:right}.count{font-size:21px;line-height:1.15}.level{text-align:center;background:#071827dc;border-radius:12px;padding:7px 10px;min-width:100px;font-weight:900;font-size:12px}.bar{height:5px;background:#ffffff33;border-radius:5px;margin-top:6px;overflow:hidden;width:100px}.bar i{display:block;width:4%;height:100%;background:#65c3ff}#coins{position:fixed;right:10px;top:82px;background:#251d0cdd;border:1px solid #e8b64d88;border-radius:20px;padding:6px 10px;font-weight:900;font-size:12px}#pause{position:fixed;left:10px;top:82px;border:1px solid #ffffff55;background:#071827bb;color:white;border-radius:10px;padding:7px 11px;font-weight:800}
+#joy{position:fixed;left:18px;bottom:max(22px,env(safe-area-inset-bottom));width:104px;height:104px;border-radius:50%;background:#c7e7ff22;border:2px solid #d5edff66;box-shadow:inset 0 0 18px #fff2;touch-action:none}#knob{position:absolute;left:29px;top:29px;width:42px;height:42px;border-radius:50%;background:#d9efff9c;border:2px solid white;box-shadow:0 3px 10px #0008}
+.actions{position:fixed;right:13px;bottom:max(22px,env(safe-area-inset-bottom));display:flex;gap:10px;align-items:end}.action{width:66px;height:66px;border-radius:50%;border:2px solid #ffffff99;background:linear-gradient(145deg,#197fceee,#07335fee);color:#fff;font-size:10px;font-weight:900;text-shadow:0 1px 3px #000;box-shadow:0 5px 18px #0008}.action.hot{background:linear-gradient(145deg,#e18b24,#8d2716)}.action small{display:block;font-size:19px}
+#toast{position:fixed;top:23%;left:50%;transform:translateX(-50%);font-size:19px;font-weight:1000;text-shadow:0 3px 12px #000;white-space:nowrap;pointer-events:none}
+#overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:22px;background:linear-gradient(#06132188,#061321e8);z-index:10}.panel{width:min(390px,100%);text-align:center;background:#0b2238ed;border:1px solid #7eb8e477;border-radius:23px;padding:24px;box-shadow:0 20px 70px #000b}h1{font-size:35px;letter-spacing:3px;margin:0 0 4px}p{color:#c4d8e9;line-height:1.5;font-size:13px}.primary{width:100%;margin-top:10px;background:linear-gradient(135deg,#148aff,#0750a9);color:white;border:0;border-radius:14px;padding:14px;font-size:17px;font-weight:900}
+#loaderr{display:none;position:fixed;z-index:30;inset:0;background:#071522;color:white;padding:26px;font:15px system-ui;overflow:auto}
+</style></head>
+<body><div id="game"></div>
+<div id="hud"><div class="badge blue">🔵 YOUR ARMY<div class="count" id="blueCount">24</div></div><div class="level">LEVEL 12<div class="bar"><i id="progress"></i></div></div><div class="badge red">🔴 ENEMY ARMY<div class="count" id="redCount">80</div></div></div>
+<button id="pause">Ⅱ PAUSE</button><div id="coins">🪙 1.2K ＋</div><div id="toast">DRAG TO COMMAND YOUR SQUAD</div>
+<div id="joy"><div id="knob"></div></div><div class="actions"><button class="action" id="charge"><small>⚡</small>SPRINT</button><button class="action hot" id="strike"><small>🚀</small>HEAVY FIRE</button></div>
+<div id="overlay"><div class="panel"><h1>BLUESTORM</h1><b style="color:#83caff;letter-spacing:2px">CROWD ASSAULT · LEVEL 12</b><p>Lead your blue squad across the storm bridge. Choose multiplier gates, defeat the red army and breach the fortress.</p><p>Touch-drag anywhere or use the joystick. Soldiers fire automatically.</p><button class="primary" id="start">START MISSION</button></div></div>
+<div id="loaderr"><h2>BLUESTORM LOAD ERROR</h2><p id="errtxt"></p><p>Internet/CDN ya WebGL support issue ho sakta hai. Is error ka screenshot bhejo.</p></div>
 <script type="module">
-try {
-const THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
+try{
+const THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
 const $=id=>document.getElementById(id);
-let scene,camera,renderer,clock,blueCount=36,redCount=42,lane=1,playing=false,ended=false,travel=0,gateStep=0,fireTimer=0,steerX=0;
-const blueUnits=[],redUnits=[],bullets=[],rain=[],gates=[],helicopters=[]; let rainGeo,rainN=900;
-const mat=(color,roughness=.8,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
-const blueMat=mat(0x167dff),redMat=mat(0xc83d37),skinMat=mat(0xb98262),darkMat=mat(0x1a2935),steel=mat(0x788a91,.4,.55),waterMat=new THREE.MeshStandardMaterial({color:0x16465d,roughness:.22,metalness:.35});
-function box(parent,x,y,z,sx,sy,sz,m){const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);o.position.set(x,y,z);parent.add(o);return o}
-function soldier(team){const root=new THREE.Group(),uniform=team==='blue'?blueMat:redMat;const body=new THREE.Mesh(new THREE.BoxGeometry(.48,.62,.3),uniform);body.position.y=.78;root.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),skinMat);head.position.y=1.25;root.add(head);const helmet=new THREE.Mesh(new THREE.SphereGeometry(.245,12,8,0,Math.PI*2,0,Math.PI*.55),darkMat);helmet.position.y=1.34;root.add(helmet);const visor=box(root,0,1.27,.205,.32,.09,.035,mat(0x101c28,.25,.2));const gun=box(root,.35,.85,.1,.55,.1,.1,steel);for(const side of [-1,1]){const leg=box(root,side*.13,.31,0,.14,.48,.17,darkMat);leg.rotation.x=.04}root.userData={team,body,phase:Math.random()*6};return root}
-function addArmy(team,count){const arr=team==='blue'?blueUnits:redUnits;for(let i=0;i<150;i++){const u=soldier(team);scene.add(u);arr.push(u)}layoutArmy(team,count)}
-function layoutArmy(team,count){const arr=team==='blue'?blueUnits:redUnits;arr.forEach((u,i)=>{const visible=i<count;u.visible=visible;if(!visible)return;const row=Math.floor(i/8),col=i%8;u.position.set((col-3.5)*.78,0,(team==='blue'?5+row*.82:-18-row*.82));u.rotation.y=team==='blue'?0:Math.PI})}
-function makeFort(x,z,color){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);const stone=mat(color),shadow=mat(0x26333a);box(g,0,1.1,0,9,2.2,3,stone);box(g,0,2.35,0,9.6,.35,3.5,shadow);for(let i=0;i<5;i++){box(g,-4+i*2,2.75,0,.7,.65,3.5,stone)}for(const sx of [-4.2,4.2]){const t=new THREE.Mesh(new THREE.CylinderGeometry(.9,1.15,4,8),stone);t.position.set(sx,2,0);g.add(t);const roof=new THREE.Mesh(new THREE.ConeGeometry(1.2,1.1,8),shadow);roof.position.set(sx,4.5,0);g.add(roof)}box(g,0,.8,1.56,1.5,1.6,.15,shadow)}
-function makeGate(z,mult,l){const group=new THREE.Group();group.position.set((l-1)*7,0,z);scene.add(group);const post=mat(0x9eb4c1,.45,.5),glow=new THREE.MeshStandardMaterial({color:0x087fff,emissive:0x0757bd,emissiveIntensity:1.1,metalness:.3,roughness:.3});for(const sx of [-1.6,1.6]){const p=new THREE.Mesh(new THREE.BoxGeometry(.25,3,.25),post);p.position.set(sx,1.5,0);group.add(p)}const top=box(group,0,2.9,0,3.5,.3,.3,glow);const panel=box(group,0,2.25,.08,2.4,.85,.15,glow);const canvas=document.createElement('canvas');canvas.width=256;canvas.height=128;const ctx=canvas.getContext('2d');ctx.fillStyle='#06264c';ctx.fillRect(0,0,256,128);ctx.fillStyle='white';ctx.font='bold 76px Arial';ctx.textAlign='center';ctx.fillText('×'+mult,128,90);const tex=new THREE.CanvasTexture(canvas);const sign=new THREE.Mesh(new THREE.PlaneGeometry(2.2,.72),new THREE.MeshBasicMaterial({map:tex,transparent:true}));sign.position.set(0,2.25,.17);group.add(sign);gates.push({group,mult,l,used:false})}
-function makeHeli(x,z){const g=new THREE.Group();g.position.set(x,5,z);scene.add(g);const body=new THREE.Mesh(new THREE.SphereGeometry(.7,12,8),mat(0x263b4b,.45,.45));body.scale.set(1.35,.62,.62);body.rotation.z=Math.PI/2;g.add(body);const cockpit=new THREE.Mesh(new THREE.SphereGeometry(.38,12,8),mat(0x80b8c9,.2,.4));cockpit.scale.set(1,.7,.8);cockpit.position.set(.45,.05,0);g.add(cockpit);box(g,-.9,0,0,1.2,.12,.12,steel);box(g,-1.45,.18,0,.15,.45,.15,darkMat);const mast=box(g,0,.65,0,.12,.8,.12,steel);const rotor=new THREE.Group();rotor.position.y=1.1;for(let i=0;i<4;i++){const blade=box(rotor,0,0,0,.12,.04,3.7,steel);blade.rotation.y=i*Math.PI/2}g.add(rotor);helicopters.push({g,rotor,baseX:x,baseZ:z})}
-function init(){scene=new THREE.Scene();scene.background=new THREE.Color(0x8197a2);scene.fog=new THREE.FogExp2(0x8197a2,.012);camera=new THREE.PerspectiveCamera(54,innerWidth/innerHeight,.1,300);renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;document.body.appendChild(renderer.domElement);clock=new THREE.Clock();
-scene.add(new THREE.HemisphereLight(0xc8e5ff,0x263b31,2));const sun=new THREE.DirectionalLight(0xffe4c3,2.5);sun.position.set(-15,28,12);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(100,180),mat(0x3b5145));ground.rotation.x=-Math.PI/2;ground.position.z=-20;ground.receiveShadow=true;scene.add(ground);
-const road=new THREE.Mesh(new THREE.PlaneGeometry(24,150),mat(0x343e40,.32,.12));road.rotation.x=-Math.PI/2;road.position.set(0,.015,-22);scene.add(road);
-for(let side of [-1,1]){const river=new THREE.Mesh(new THREE.PlaneGeometry(12,110),waterMat);river.rotation.x=-Math.PI/2;river.position.set(side*22,.03,-22);scene.add(river);for(let i=0;i<22;i++){const tree=new THREE.Group();const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.28,1.8,6),mat(0x45392b));trunk.position.y=.9;tree.add(trunk);const crown=new THREE.Mesh(new THREE.ConeGeometry(1.3,3,7),mat(i%2?0x244d3d:0x315b43));crown.position.y=2.8;tree.add(crown);tree.position.set(side*(14+Math.random()*12),0,-65+Math.random()*90);scene.add(tree)}}
-const bridge=box(scene,0,.22,-26,26,.5,13,mat(0x66737a));bridge.castShadow=true;
-makeFort(0,-78,0x707d83);makeFort(-35,-12,0x566c70);makeFort(35,-12,0x795e59);
-[-32,-10,12,34,56].forEach((z,i)=>makeGate(z,[2,3,4,2,5][i],i%3));
-makeHeli(-13,-48);makeHeli(14,-65);addArmy('blue',blueCount);addArmy('red',redCount);
-rainGeo=new THREE.BufferGeometry();const positions=new Float32Array(rainN*3);for(let i=0;i<rainN;i++){positions[i*3]=(Math.random()-.5)*90;positions[i*3+1]=Math.random()*35;positions[i*3+2]=(Math.random()-.5)*130-20}rainGeo.setAttribute('position',new THREE.BufferAttribute(positions,3));const rainLine=new THREE.LineSegments(rainGeo,new THREE.LineBasicMaterial({color:0xc9e5f7,transparent:true,opacity:.38}));scene.add(rainLine);
-camera.position.set(0,34,25);camera.lookAt(0,0,-28);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x263e50);scene.fog=new THREE.FogExp2(0x263e50,.009);
+const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,260);
+camera.position.set(0,28,22);camera.lookAt(0,0,-28);
+const renderer=new THREE.WebGLRenderer({antialias:false,alpha:false,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.2;$('game').appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0x9bc8e8,0x18232c,2.0));const moon=new THREE.DirectionalLight(0xb9d9ff,2.2);moon.position.set(-12,25,8);scene.add(moon);
+const mat=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const blue=mat(0x167bdb),red=mat(0xb83238),skin=mat(0xc88f70),helmet=mat(0x182b39),gunmat=mat(0x9daab1,.45,.5),wet=mat(0x303d45,.24,.25),stone=mat(0x59666c),gold=mat(0xf0b84a,.35,.4);
+function addBox(parent,x,y,z,sx,sy,sz,m){const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);o.position.set(x,y,z);parent.add(o);return o}
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(100,190),mat(0x263c43));floor.rotation.x=-Math.PI/2;floor.position.z=-30;scene.add(floor);
+const bridge=addBox(scene,0,-.15,-35,19,.3,145,wet);
+for(const s of [-1,1]){const sea=new THREE.Mesh(new THREE.PlaneGeometry(55,180),mat(0x092b42,.25,.3));sea.rotation.x=-Math.PI/2;sea.position.set(s*37,-.35,-35);scene.add(sea);for(let i=0;i<10;i++){const cliff=addBox(scene,s*17.5,1,-10-i*12,5+Math.random()*3,3+Math.random()*4,8,stone);cliff.rotation.z=(Math.random()-.5)*.15}}
+for(let z=-8;z>-115;z-=18){for(const s of [-1,1]){addBox(scene,s*9.5,.6,z,1,.9,1.2,stone);const tower=addBox(scene,s*11,2.5,z-3,2,5,2,stone);addBox(scene,s*11,5.2,z-3,2.8,.35,2.8,helmet)}}
+for(let i=0;i<9;i++){const puddle=new THREE.Mesh(new THREE.CircleGeometry(.7+Math.random()*1.8,16),new THREE.MeshStandardMaterial({color:0x416174,metalness:.6,roughness:.15,transparent:true,opacity:.55}));puddle.rotation.x=-Math.PI/2;puddle.position.set((Math.random()-.5)*15,.015,-i*13-5);scene.add(puddle)}
+// Enemy fortress and glowing entrance
+const fort=new THREE.Group();fort.position.set(0,0,-116);scene.add(fort);addBox(fort,0,5,0,22,10,7,stone);for(const s of [-1,1]){addBox(fort,s*10,7,0,4,14,5,stone);const roof=new THREE.Mesh(new THREE.ConeGeometry(3,3,4),red);roof.position.set(s*10,15,0);fort.add(roof)}
+const gateGlow=new THREE.MeshStandardMaterial({color:0x971b29,emissive:0xff142a,emissiveIntensity:2});addBox(fort,0,3.2,3.65,5,6,.3,gateGlow);
+for(let s of [-1,1]){const banner=addBox(fort,s*7,10,3.9,1.6,3,.15,red);banner.rotation.z=.08*s}
+const gates=[];function makeGate(z,label,mult,lane){const g=new THREE.Group();g.position.set(lane*5,0,z);scene.add(g);const glow=new THREE.MeshStandardMaterial({color:0x168bff,emissive:0x087bff,emissiveIntensity:1.8,transparent:true,opacity:.78});for(const x of [-2,2])addBox(g,x,2.1,0,.22,4.2,.3,gold);addBox(g,0,4.1,0,4.3,.25,.3,glow);const pane=addBox(g,0,2.4,0,3.8,3.4,.08,glow);const canvas=document.createElement('canvas');canvas.width=256;canvas.height=128;const ctx=canvas.getContext('2d');ctx.fillStyle='#06264c';ctx.fillRect(0,0,256,128);ctx.fillStyle='white';ctx.font='bold 64px Arial';ctx.textAlign='center';ctx.fillText(label,128,84);const tex=new THREE.CanvasTexture(canvas);const sign=new THREE.Mesh(new THREE.PlaneGeometry(2.8,1.4),new THREE.MeshBasicMaterial({map:tex,transparent:true}));sign.position.set(0,2.5,.12);g.add(sign);gates.push({g,mult,lane,used:false})}
+[[-15,'×2',2,-1],[ -31,'×5',5,0],[-47,'+10',10,1],[-63,'×2',2,0],[-79,'×3',3,-1]].forEach(a=>makeGate(...a));
+function makeSoldier(team){const g=new THREE.Group(),uniform=team==='blue'?blue:red;const torso=addBox(g,0,.78,0,.48,.72,.34,uniform);const h=new THREE.Mesh(new THREE.SphereGeometry(.25,10,8),skin);h.position.y=1.3;g.add(h);const cap=new THREE.Mesh(new THREE.SphereGeometry(.27,10,8),helmet);cap.position.y=1.43;g.add(cap);addBox(g,.34,.88,.13,.65,.12,.12,gunmat);addBox(g,-.14,.28,0,.16,.5,.18,helmet);addBox(g,.14,.28,0,.16,.5,.18,helmet);g.userData={phase:Math.random()*6,team};return g}
+const bluePool=[],redPool=[];function createPool(pool,team,n){for(let i=0;i<n;i++){const u=makeSoldier(team);scene.add(u);u.visible=false;pool.push(u)}}createPool(bluePool,'blue',500);createPool(redPool,'red',500);
+function formation(pool,count,z,offset=0){pool.forEach((u,i)=>{u.visible=i<count;if(i>=count)return;const row=Math.floor(i/7),col=i%7;u.position.set((col-3)*.8+offset,0,z+row*.78);u.rotation.y=0})}
+let blueCount=24,redCount=80,travel=0,lane=0,playing=false,paused=false,fireClock=0,heavy=0,charge=0;
+formation(bluePool,blueCount,6);formation(redPool,redCount,-24);
+const bulletPool=[];for(let i=0;i<100;i++){const b=new THREE.Mesh(new THREE.SphereGeometry(.09,6,6),new THREE.MeshBasicMaterial({color:0x7edaff}));b.visible=false;scene.add(b);bulletPool.push({mesh:b,life:0})}
+function updateHud(){$('blueCount').textContent=blueCount;$('redCount').textContent=redCount;$('progress').style.width=Math.min(100,travel/105*100)+'%'}
+function toast(t){$('toast').textContent=t}
+function spawnBullet(){const b=bulletPool.find(x=>!x.mesh.visible);if(!b)return;b.mesh.visible=true;b.life=1.4;b.mesh.position.set((Math.random()-.5)*5,1.1,3+Math.random()*3)}
+function endGame(win){playing=false;$('overlay').style.display='flex';$('overlay').querySelector('h1').textContent=win?'VICTORY!':'MISSION OVER';$('overlay').querySelector('p').textContent=win?'Blue squad breached the fortress!':'Your army was defeated. Try another route.';$('start').textContent='PLAY AGAIN'}
+function start(){blueCount=24;redCount=80;travel=0;lane=0;paused=false;playing=true;gates.forEach(x=>{x.used=false;x.g.visible=true});formation(bluePool,blueCount,6);formation(redPool,redCount,-24);$('overlay').style.display='none';$('pause').textContent='Ⅱ PAUSE';updateHud();toast('CHOOSE THE BEST MULTIPLIER GATE')}
+$('start').addEventListener('click',start);
+$('pause').addEventListener('click',()=>{if(!playing)return;paused=!paused;$('pause').textContent=paused?'▶ RESUME':'Ⅱ PAUSE';toast(paused?'PAUSED':'MISSION RESUMED')});
+$('charge').addEventListener('pointerdown',e=>{e.preventDefault();charge=3;toast('⚡ SPRINT CHARGE!')});
+$('strike').addEventListener('pointerdown',e=>{e.preventDefault();if(heavy<=0){heavy=1.6;redCount=Math.max(0,redCount-18);formation(redPool,redCount,-24);toast('🚀 HEAVY FIRE! ENEMY HIT');updateHud()}});
+let dragging=false;function setLane(x){lane=Math.max(-1,Math.min(1,x));}
+renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;setLane((e.clientX/innerWidth-.5)*2);renderer.domElement.setPointerCapture(e.pointerId)});
+renderer.domElement.addEventListener('pointermove',e=>{if(dragging)setLane((e.clientX/innerWidth-.5)*2)});
+renderer.domElement.addEventListener('pointerup',()=>dragging=false);renderer.domElement.addEventListener('pointercancel',()=>dragging=false);
+const joy=$('joy'),knob=$('knob');let joyId=null;joy.addEventListener('pointerdown',e=>{joyId=e.pointerId;joy.setPointerCapture(joyId);joyMove(e)});joy.addEventListener('pointermove',e=>{if(e.pointerId===joyId)joyMove(e)});function joyMove(e){const r=joy.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2);knob.style.left=(29+Math.max(-29,Math.min(29,dx)))+'px';setLane(Math.max(-1,Math.min(1,dx/35)))}function joyEnd(){joyId=null;knob.style.left='29px'}joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);
+const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;if(playing&&!paused){travel+=dt*(charge>0?10:5.3);charge=Math.max(0,charge-dt);heavy=Math.max(0,heavy-dt);const offset=lane*5;bluePool.forEach((u,i)=>{if(i<blueCount){const row=Math.floor(i/7),col=i%7;u.position.x+=(offset+(col-3)*.8-u.position.x)*Math.min(1,dt*5);u.position.z=6-travel*.32+row*.78;u.position.y=Math.abs(Math.sin(t*8+u.userData.phase))*.06}});
+redPool.forEach((u,i)=>{if(i<redCount){u.position.z=-24+travel*.12+Math.floor(i/7)*.8;u.position.x+=( (i%7-3)*.8-u.position.x)*Math.min(1,dt)}});
+gates.forEach(g=>{if(!g.used&&Math.abs(g.g.position.z+travel*.45)<1.7){g.used=true;if(Math.abs(lane-g.lane)<.55){blueCount=Math.min(500,g.mult>=10?blueCount+g.mult:blueCount*g.mult);toast('GATE '+(g.mult>=10?'+'+g.mult:'×'+g.mult)+'  ARMY BOOST!')}else{blueCount=Math.max(0,blueCount-3);toast('GATE MISSED!')}formation(bluePool,blueCount,6-travel*.32,lane*5);g.g.visible=false;updateHud()}});
+fireClock+=dt;if(fireClock>.11){fireClock=0;for(let i=0;i<Math.min(5,blueCount/8);i++)spawnBullet()}
+bulletPool.forEach(b=>{if(b.mesh.visible){b.mesh.position.z-=dt*38;b.life-=dt;if(b.mesh.position.z<-20&&redCount>0){redCount=Math.max(0,redCount-1);b.life=0;updateHud()}if(b.life<=0)b.mesh.visible=false}});
+if(travel>10&&Math.floor(travel)%13===0&&redCount>0){/* enemy pressure is handled by advancing enemy line */}
+if(redCount===0&&travel>100){endGame(true)}else if(blueCount<=0){endGame(false)}else if(travel>115){endGame(redCount===0)}
+updateHud()}
+camera.position.x+=(lane*1.2-camera.position.x)*dt*.8;camera.position.z=22-travel*.12;camera.lookAt(lane*1.3,0,-28-travel*.35);renderer.render(scene,camera)}
+animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-}
-function updateHUD(){$('blue').textContent=blueCount;$('red').textContent=redCount}
-function choose(d){lane=Math.max(0,Math.min(2,lane+d));$('status').textContent='LANE '+(lane+1)+' SELECTED'}
-function start(){blueCount=36;redCount=42;lane=1;travel=0;gateStep=0;playing=true;ended=false;$('overlay').style.display='none';layoutArmy('blue',blueCount);layoutArmy('red',redCount);gates.forEach(g=>{g.used=false;g.group.visible=true});updateHUD();$('status').textContent='MISSION: ADVANCE THROUGH THE GATES'}
-$('start').onclick=start;
-// Full-screen touch steering: drag anywhere horizontally to guide the squad.
-let dragging=false;
-function steer(clientX){const w=innerWidth;steerX=Math.max(-1,Math.min(1,(clientX/w-.5)*2));lane=steerX<-.34?0:steerX>.34?2:1;}
-
-function spawnBullet(from,to,color){const geo=new THREE.SphereGeometry(.09,6,6),mesh=new THREE.Mesh(geo,mat(color, .3,.2));mesh.position.copy(from);scene.add(mesh);bullets.push({mesh,from:from.clone(),to:to.clone(),p:0})}
-function update(dt){const time=clock.elapsedTime;helicopters.forEach((h,i)=>{h.rotor.rotation.y+=dt*18;h.g.position.x=h.baseX+Math.sin(time*.6+i)*2;h.g.position.y=5+Math.sin(time*1.3+i)*.5});
-const pos=rainGeo.attributes.position;for(let i=0;i<rainN;i++){let y=pos.getY(i)-dt*24;if(y<0)y=35;pos.setY(i,y)}pos.needsUpdate=true;
-if(playing){travel+=dt*5;const blueZ=5+Math.floor(travel/8)*.82;blueUnits.forEach((u,i)=>{if(i<blueCount){const row=Math.floor(i/8),col=i%8;u.position.z=blueZ+row*.82;u.position.x+=( (col-3.5)*.78+ (lane-1)*7-u.position.x)*Math.min(1,dt*2);u.userData.body.position.y=.78+Math.sin(time*8+u.userData.phase)*.035}});redUnits.forEach((u,i)=>{if(i<redCount)u.position.z=-18-Math.floor(i/8)*.82+Math.sin(time+i)*.08});
-gates.forEach(g=>{if(!g.used&&-g.group.position.z<travel-5){g.used=true;if(g.l===lane){blueCount=Math.min(150,blueCount*g.mult);$('status').textContent='GATE ×'+g.mult+'! SQUAD MULTIPLIED'}else{blueCount=Math.max(5,blueCount-5);$('status').textContent='MISSED GATE — SQUAD LOST'}layoutArmy('blue',blueCount);updateHUD();g.group.visible=false}});
-fireTimer+=dt;if(fireTimer>.32){fireTimer=0;if(blueCount&&redCount){const a=new THREE.Vector3((Math.random()-.5)*5,1.2,blueUnits[0].position.z),b=new THREE.Vector3((Math.random()-.5)*5,1,-18);spawnBullet(a,b,0x5cbcff);redCount=Math.max(0,redCount-1);updateHUD()}}
-bullets.forEach(b=>{b.p+=dt*1.7;b.mesh.position.lerpVectors(b.from,b.to,Math.min(1,b.p));});for(let i=bullets.length-1;i>=0;i--)if(bullets[i].p>=1){scene.remove(bullets[i].mesh);bullets.splice(i,1)}
-if(travel>95||redCount===0){playing=false;ended=true;$('overlay').style.display='flex';$('overlay').querySelector('h1').textContent=blueCount>redCount?'VICTORY':'MISSION OVER';$('overlay').querySelector('p').textContent='Blue squad: '+blueCount+' • Red squad: '+redCount;$('start').textContent='PLAY AGAIN'}}
-camera.position.lerp(new THREE.Vector3(0,43,18),dt*1.5);camera.lookAt(0,0,-30);
-}
-function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.04);update(dt);renderer.render(scene,camera)}
-init();
-renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;steer(e.clientX);renderer.domElement.setPointerCapture(e.pointerId)});
-renderer.domElement.addEventListener('pointermove',e=>{if(dragging)steer(e.clientX)});
-renderer.domElement.addEventListener('pointerup',()=>dragging=false);
-renderer.domElement.addEventListener('pointercancel',()=>dragging=false);
-loop();
-} catch (err) {
-  const panel=document.getElementById('boot-error');
-  document.getElementById('boot-message').textContent='Technical error: '+(err && err.message ? err.message : String(err));
-  panel.style.display='block';
-  console.error('BlueStorm startup failed:',err);
-}
-</script>
-</body></html>
+}catch(err){const p=document.getElementById('loaderr');document.getElementById('errtxt').textContent=String(err&&err.stack||err);p.style.display='block';console.error(err)}
+</script></body></html>
