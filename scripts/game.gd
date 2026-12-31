@@ -16,6 +16,9 @@ var blue_count := START_BLUE
 var red_count := START_RED
 var travel := 0.0
 var finished := false
+var battling := false
+var battle_elapsed := 0.0
+var battle_tick := 0.0
 var touch_origin := Vector2.ZERO
 
 @onready var header: Label = $HUD/Header
@@ -261,6 +264,9 @@ func _input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if finished:
 		return
+	if battling:
+		_process_battle(delta)
+		return
 	travel += delta * 8.0
 	for i in range(blue_team.size()):
 		var unit := blue_team[i]
@@ -281,7 +287,7 @@ func _process(delta: float) -> void:
 				_remove_blue(2)
 
 	if travel >= TRACK_LENGTH:
-		_finish_battle()
+		_start_battle()
 	_update_hud()
 
 func _apply_multiplier(multiplier: int) -> void:
@@ -300,15 +306,53 @@ func _remove_blue(amount: int) -> void:
 	blue_count = blue_team.size()
 	_layout_blue()
 
+func _start_battle() -> void:
+	battling = true
+	battle_elapsed = 0.0
+	battle_tick = 0.0
+	hint.text = "FINAL CLASH! YOUR COMMANDOS ARE FIGHTING"
+	left_button.disabled = true
+	right_button.disabled = true
+	# Bring the two armies together for the final encounter.
+	for unit in blue_team:
+		unit.position.z = lerpf(unit.position.z, -2.0, 0.35)
+	for unit in red_team:
+		unit.position.z = lerpf(unit.position.z, 2.0, 0.35)
+
+func _process_battle(delta: float) -> void:
+	battle_elapsed += delta
+	battle_tick += delta
+	# Animate both formations advancing toward the center.
+	for unit in blue_team:
+		unit.position.z = move_toward(unit.position.z, -1.0, delta * 1.8)
+		unit.rotation.y = sin(battle_elapsed * 8.0 + int(unit.get_meta("unit_index"))) * 0.12
+	for unit in red_team:
+		unit.position.z = move_toward(unit.position.z, 1.0, delta * 1.8)
+		unit.rotation.y = PI + sin(battle_elapsed * 8.0 + int(unit.get_meta("unit_index"))) * 0.12
+	# Resolve casualties in short waves. A larger army has a proportional advantage.
+	if battle_tick >= 0.42:
+		battle_tick = 0.0
+		var blue_power := maxi(1, blue_team.size())
+		var red_power := maxi(1, red_team.size())
+		if blue_team.size() > 0:
+			_remove_blue(1 if red_power > blue_power else 2)
+		if red_team.size() > 0:
+			var losses := 2 if blue_power > red_power else 1
+			for i in range(mini(losses, red_team.size())):
+				var enemy := red_team.pop_back()
+				enemy.queue_free()
+		_update_hud()
+	if battle_elapsed >= 12.0 or blue_team.is_empty() or red_team.is_empty():
+		_finish_battle()
+
 func _finish_battle() -> void:
+	battling = false
 	finished = true
 	var won := blue_team.size() > red_team.size()
-	result_label.text = "VICTORY!" if won else "DEFEAT!"
+	result_label.text = "VICTORY!  %d LEFT" % blue_team.size() if won else "DEFEAT!  %d LEFT" % red_team.size()
 	result_label.modulate = Color(0.35, 1.0, 0.55) if won else Color(1.0, 0.3, 0.25)
 	hint.text = "BLUE ARMY WON THE FINAL CLASH" if won else "TRY A DIFFERENT GATE ROUTE"
 	restart_button.show()
-	left_button.disabled = true
-	right_button.disabled = true
 
 func _update_hud() -> void:
 	header.text = "BLUESTORM   •   BLUE %d   VS   RED %d" % [blue_team.size(), red_team.size()]
