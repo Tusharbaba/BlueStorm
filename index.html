@@ -53,10 +53,7 @@ $('start').onclick=start;
 // Full-screen touch steering: drag anywhere horizontally to guide the squad.
 let dragging=false;
 function steer(clientX){const w=innerWidth;steerX=Math.max(-1,Math.min(1,(clientX/w-.5)*2));lane=steerX<-.34?0:steerX>.34?2:1;}
-renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;steer(e.clientX);renderer.domElement.setPointerCapture(e.pointerId)});
-renderer.domElement.addEventListener('pointermove',e=>{if(dragging)steer(e.clientX)});
-renderer.domElement.addEventListener('pointerup',()=>dragging=false);
-renderer.domElement.addEventListener('pointercancel',()=>dragging=false);
+
 function spawnBullet(from,to,color){const geo=new THREE.SphereGeometry(.09,6,6),mesh=new THREE.Mesh(geo,mat(color, .3,.2));mesh.position.copy(from);scene.add(mesh);bullets.push({mesh,from:from.clone(),to:to.clone(),p:0})}
 function update(dt){const time=clock.elapsedTime;helicopters.forEach((h,i)=>{h.rotor.rotation.y+=dt*18;h.g.position.x=h.baseX+Math.sin(time*.6+i)*2;h.g.position.y=5+Math.sin(time*1.3+i)*.5});
 const pos=rainGeo.attributes.position;for(let i=0;i<rainN;i++){let y=pos.getY(i)-dt*24;if(y<0)y=35;pos.setY(i,y)}pos.needsUpdate=true;
@@ -68,6 +65,11 @@ if(travel>95||redCount===0){playing=false;ended=true;$('overlay').style.display=
 camera.position.lerp(new THREE.Vector3(0,43,18),dt*1.5);camera.lookAt(0,0,-30);
 }
 function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.04);update(dt);renderer.render(scene,camera)}
-init();loop();
+init();
+renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;steer(e.clientX);renderer.domElement.setPointerCapture(e.pointerId)});
+renderer.domElement.addEventListener('pointermove',e=>{if(dragging)steer(e.clientX)});
+renderer.domElement.addEventListener('pointerup',()=>dragging=false);
+renderer.domElement.addEventListener('pointercancel',()=>dragging=false);
+loop();
 </script>
 </body></html>
