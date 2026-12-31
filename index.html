@@ -17,13 +17,12 @@ h1{font-size:38px;letter-spacing:3px;margin:0 0 5px}p{color:#c4d8e9;line-height:
 </head>
 <body>
 <div id="hud"><div class="chip">🔵 BLUE <span id="blue">36</span></div><div class="chip">BLUESTORM 3D</div><div class="chip">🔴 RED <span id="red">42</span></div></div>
-<div id="hint">SWIPE OR USE ◀ ▶ TO CHOOSE A GATE</div><div id="status">MISSION: ADVANCE THROUGH THE GATES</div>
-<div id="controls"><button id="cam">DRONE VIEW</button><button id="left">◀ LEFT</button><button id="right">RIGHT ▶</button></div>
-<div id="overlay"><div class="panel"><h1>BLUESTORM</h1><b style="color:#7fc5ff;letter-spacing:3px">3D AERIAL WARFARE</b><p>Lead your blue commando squad through the multiplier gates. Build your army, cross the river and storm the red fortress.</p><p style="font-size:12px">3D battlefield • Drone / Follow camera • Touch controls</p><button class="primary" id="start">START MISSION</button></div></div>
+<div id="hint">SCREEN PAR UNGLI RAKHKAR LEFT–RIGHT DRAG KARO</div><div id="status">MISSION: APNI BLUE ARMY KO GATE KI TARAF LE JAO</div>
+<div id="overlay"><div class="panel"><h1>BLUESTORM</h1><b style="color:#7fc5ff;letter-spacing:3px">3D AERIAL WARFARE</b><p>Lead your blue commando squad through the multiplier gates. Build your army, cross the river and storm the red fortress.</p><p style="font-size:12px">Full-screen touch steering • Fixed aerial battlefield camera</p><button class="primary" id="start">START MISSION</button></div></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const $=id=>document.getElementById(id);
-let scene,camera,renderer,clock,blueCount=36,redCount=42,lane=1,camMode=0,playing=false,ended=false,travel=0,gateStep=0,fireTimer=0;
+let scene,camera,renderer,clock,blueCount=36,redCount=42,lane=1,playing=false,ended=false,travel=0,gateStep=0,fireTimer=0,steerX=0;
 const blueUnits=[],redUnits=[],bullets=[],rain=[],gates=[],helicopters=[];
 const mat=(color,roughness=.8,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 const blueMat=mat(0x167dff),redMat=mat(0xc83d37),skinMat=mat(0xb98262),darkMat=mat(0x1a2935),steel=mat(0x788a91,.4,.55),waterMat=new THREE.MeshStandardMaterial({color:0x16465d,roughness:.22,metalness:.35});
@@ -50,9 +49,14 @@ addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updat
 function updateHUD(){$('blue').textContent=blueCount;$('red').textContent=redCount}
 function choose(d){lane=Math.max(0,Math.min(2,lane+d));$('status').textContent='LANE '+(lane+1)+' SELECTED'}
 function start(){blueCount=36;redCount=42;lane=1;travel=0;gateStep=0;playing=true;ended=false;$('overlay').style.display='none';layoutArmy('blue',blueCount);layoutArmy('red',redCount);gates.forEach(g=>{g.used=false;g.group.visible=true});updateHUD();$('status').textContent='MISSION: ADVANCE THROUGH THE GATES'}
-$('left').onclick=()=>choose(-1);$('right').onclick=()=>choose(1);$('start').onclick=start;
-$('cam').onclick=()=>{camMode=1-camMode;$('cam').textContent=camMode?'FOLLOW VIEW':'DRONE VIEW'};
-let touchX=0;addEventListener('touchstart',e=>touchX=e.touches[0].clientX,{passive:true});addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-touchX;if(Math.abs(dx)>28)choose(dx>0?1:-1)},{passive:true});
+$('start').onclick=start;
+// Full-screen touch steering: drag anywhere horizontally to guide the squad.
+let dragging=false;
+function steer(clientX){const w=innerWidth;steerX=Math.max(-1,Math.min(1,(clientX/w-.5)*2));lane=steerX<-.34?0:steerX>.34?2:1;}
+renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;steer(e.clientX);renderer.domElement.setPointerCapture(e.pointerId)});
+renderer.domElement.addEventListener('pointermove',e=>{if(dragging)steer(e.clientX)});
+renderer.domElement.addEventListener('pointerup',()=>dragging=false);
+renderer.domElement.addEventListener('pointercancel',()=>dragging=false);
 function spawnBullet(from,to,color){const geo=new THREE.SphereGeometry(.09,6,6),mesh=new THREE.Mesh(geo,mat(color, .3,.2));mesh.position.copy(from);scene.add(mesh);bullets.push({mesh,from:from.clone(),to:to.clone(),p:0})}
 function update(dt){const time=clock.elapsedTime;helicopters.forEach((h,i)=>{h.rotor.rotation.y+=dt*18;h.g.position.x=h.baseX+Math.sin(time*.6+i)*2;h.g.position.y=5+Math.sin(time*1.3+i)*.5});
 const pos=rainGeo.attributes.position;for(let i=0;i<rainN;i++){let y=pos.getY(i)-dt*24;if(y<0)y=35;pos.setY(i,y)}pos.needsUpdate=true;
@@ -61,7 +65,7 @@ gates.forEach(g=>{if(!g.used&&-g.group.position.z<travel-5){g.used=true;if(g.l==
 fireTimer+=dt;if(fireTimer>.32){fireTimer=0;if(blueCount&&redCount){const a=new THREE.Vector3((Math.random()-.5)*5,1.2,blueUnits[0].position.z),b=new THREE.Vector3((Math.random()-.5)*5,1,-18);spawnBullet(a,b,0x5cbcff);redCount=Math.max(0,redCount-1);updateHUD()}}
 bullets.forEach(b=>{b.p+=dt*1.7;b.mesh.position.lerpVectors(b.from,b.to,Math.min(1,b.p));});for(let i=bullets.length-1;i>=0;i--)if(bullets[i].p>=1){scene.remove(bullets[i].mesh);bullets.splice(i,1)}
 if(travel>95||redCount===0){playing=false;ended=true;$('overlay').style.display='flex';$('overlay').querySelector('h1').textContent=blueCount>redCount?'VICTORY':'MISSION OVER';$('overlay').querySelector('p').textContent='Blue squad: '+blueCount+' • Red squad: '+redCount;$('start').textContent='PLAY AGAIN'}}
-const target=new THREE.Vector3((lane-1)*2,0,camMode?blueUnits[0].position.z+7:-30);if(camMode){camera.position.lerp(new THREE.Vector3((lane-1)*2,10,blueUnits[0].position.z+13),dt*2);camera.lookAt(target.x,0,target.z-12)}else{camera.position.lerp(new THREE.Vector3(0,43,18),dt*1.5);camera.lookAt(0,0,-30)}
+camera.position.lerp(new THREE.Vector3(0,43,18),dt*1.5);camera.lookAt(0,0,-30);
 }
 function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.04);update(dt);renderer.render(scene,camera)}
 init();loop();
