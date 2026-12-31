@@ -27,3 +27,7 @@ An original mobile-first 3D crowd battle prototype in the lane-runner / army-mul
 
 ## Current limitations
 This remains an early development prototype and has not yet been run or tested on an Android device. Combat now uses visible projectile nodes and hit-based soldier removal, but it is still a simple prototype rather than a complete tactical combat system. Placeholder procedural models, animation, audio, menus, level progression, performance tuning and device QA remain future milestones. An APK has not been built.
+
+
+## CGI direction
+See [CGI_ASSET_PIPELINE.md](CGI_ASSET_PIPELINE.md) for the target game design, mobile controls, rigged-character asset source, licensing credit and build milestones. The current browser page is still a prototype; the CGI character and animation integration is not complete.
