@@ -2,49 +2,48 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#071426"><title>BlueStorm — Crowd Battle</title>
+<meta name="theme-color" content="#071522"><title>BlueStorm — Aerial Battle</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#06111f;color:#fff;font-family:system-ui,-apple-system,Segoe UI,sans-serif;touch-action:none}
-#game{display:block;width:100vw;height:100dvh;background:#071426}
-#top{position:fixed;top:0;left:0;right:0;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;pointer-events:none;text-shadow:0 2px 8px #000;font-weight:800}
-.pill{background:#071a30c9;border:1px solid #6c9acb66;border-radius:14px;padding:8px 12px;font-size:13px}
-#tip{position:fixed;top:62px;left:50%;transform:translateX(-50%);font-size:12px;white-space:nowrap;color:#c7d9ee;text-shadow:0 2px 5px #000}
-#controls{position:fixed;bottom:18px;left:0;right:0;display:flex;justify-content:space-between;padding:0 18px}
-button{border:1px solid #8bbcff88;background:#12365dcc;color:white;font-size:20px;font-weight:900;border-radius:18px;padding:17px 25px;min-width:118px;box-shadow:0 8px 25px #0008}
-button:active{transform:scale(.96);background:#1762a5}
-#overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(#06111fcc,#06111fdd);padding:24px}
-.panel{max-width:420px;width:100%;text-align:center;background:#0b2038ed;border:1px solid #5da6e866;border-radius:24px;padding:28px 22px;box-shadow:0 25px 80px #000b}
-h1{margin:0 0 8px;font-size:36px;letter-spacing:2px}p{color:#c2d5e8;line-height:1.5}.primary{background:linear-gradient(135deg,#1684ff,#0750bb);width:100%;margin-top:12px;font-size:18px}
-.small{font-size:11px;color:#8da9c5}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#071522;color:#fff;font-family:system-ui,sans-serif;touch-action:none}canvas{display:block;width:100vw;height:100dvh}
+#hud{position:fixed;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}.tag{background:#071522d9;border:1px solid #8db8d766;border-radius:12px;padding:8px 11px;font-size:12px;font-weight:800}
+#actions{position:fixed;bottom:16px;left:0;right:0;display:flex;justify-content:center;gap:10px}
+button{border:1px solid #9dcaff88;background:#092746e8;color:white;border-radius:13px;padding:12px 16px;font-size:13px;font-weight:800}
+#overlay{position:fixed;inset:0;background:#03101bdc;display:flex;align-items:center;justify-content:center;padding:22px}.panel{max-width:390px;text-align:center;background:#0b2237;border:1px solid #6ea9d877;border-radius:22px;padding:25px;box-shadow:0 20px 70px #000b}h1{font-size:35px;letter-spacing:3px;margin:0 0 8px}p{color:#c4d6e6;line-height:1.5}.primary{background:#0878ed;width:100%;margin-top:12px}
 </style></head>
 <body>
-<canvas id="game"></canvas>
-<div id="top"><div class="pill">🔵 BLUE <span id="blue">24</span></div><div class="pill">BLUESTORM</div><div class="pill">🔴 RED <span id="red">60</span></div></div>
-<div id="tip">SWIPE OR TAP LEFT / RIGHT TO CHOOSE A GATE</div>
-<div id="controls"><button id="left">◀ LEFT</button><button id="right">RIGHT ▶</button></div>
-<div id="overlay"><div class="panel"><h1>BLUESTORM</h1><div style="color:#6fb6ff;font-weight:800;letter-spacing:3px">CROWD BATTLE</div><p>Lead your commando squad through multiplier gates. Build the biggest army and defeat the red team!</p><p class="small">Mobile browser demo • Swipe or use the buttons</p><button class="primary" id="start">START BATTLE</button></div></div>
+<canvas id="world"></canvas>
+<div id="hud"><div class="tag">🔵 BLUE <span id="blue">32</span></div><div class="tag">BLUESTORM • <span id="view">DRONE VIEW</span></div><div class="tag">🔴 RED <span id="red">45</span></div></div>
+<div id="actions"><button id="camera">CAMERA: DRONE</button><button id="left">◀ LEFT</button><button id="right">RIGHT ▶</button></div>
+<div id="overlay"><div class="panel"><h1>BLUESTORM</h1><b style="color:#7dc1ff;letter-spacing:2px">AERIAL BATTLEFIELD</b><p>Command the blue squad. Pick multiplier gates, build your formation and push toward the red fortress.</p><p>Drone View gives the full battlefield. Switch to Follow View for a closer angle.</p><button class="primary" id="start">START MISSION</button></div></div>
 <script>
 (()=>{
-const c=document.getElementById('game'),ctx=c.getContext('2d'),overlay=document.getElementById('overlay');
-let W=0,H=0,dpr=1,mode='menu',lane=1,blue=24,red=60,dist=0,last=0,gateIndex=0,battle=0,shots=[],units=[],rain=[];
-const gates=[{lane:0,m:2},{lane:2,m:3},{lane:1,m:5},{lane:0,m:4},{lane:2,m:2},{lane:1,m:3},{lane:0,m:5},{lane:2,m:4}];
-function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*dpr;c.height=H*dpr;c.style.width=W+'px';c.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0)}
-addEventListener('resize',resize);resize();
-function laneX(n){return W*(.22+n*.28)}
-function drawSoldier(x,y,color,scale=1,aim=0){ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);ctx.fillStyle='#0007';ctx.beginPath();ctx.ellipse(0,15,12,5,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=color;ctx.fillRect(-8,-3,16,17);ctx.fillStyle='#d5a17d';ctx.beginPath();ctx.arc(0,-10,8,0,7);ctx.fill();ctx.fillStyle=color;ctx.beginPath();ctx.arc(0,-14,9,Math.PI,Math.PI*2);ctx.fill();ctx.fillStyle='#091725';ctx.fillRect(-7,-11,14,4);ctx.fillStyle='#172638';ctx.fillRect(5,-1,17,4);ctx.fillRect(18,-2,5,2);ctx.fillStyle='#172638';ctx.fillRect(-7,12,5,9);ctx.fillRect(2,12,5,9);ctx.restore()}
-function background(){let g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#102b4a');g.addColorStop(.58,'#172d3b');g.addColorStop(1,'#050c15');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.fillStyle='#172d3a';ctx.beginPath();ctx.moveTo(W*.15,H*.15);ctx.lineTo(W*.85,H*.15);ctx.lineTo(W*1.12,H);ctx.lineTo(-W*.12,H);ctx.fill();for(let i=0;i<4;i++){let x=W*(.08+i*.28);ctx.strokeStyle='#6b91a966';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,H*.2);ctx.lineTo(W/2+(x-W/2)*1.9,H);ctx.stroke()}for(let i=0;i<90;i++){let x=(i*73+dist*37)%W,y=(i*127+dist*91)%H;ctx.strokeStyle='#b9dcff55';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-3,y+12);ctx.stroke()}}
-function drawGate(g,idx){let y=H*.18+((idx*1.3-dist*.65)% (H*.9));if(y<H*.14)y+=H*.9;let x=laneX(g.lane);ctx.strokeStyle='#a7c7e8';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(x-42,y+25);ctx.lineTo(x-42,y-22);ctx.moveTo(x+42,y+25);ctx.lineTo(x+42,y-22);ctx.stroke();ctx.fillStyle='#087cff';ctx.fillRect(x-49,y-28,98,30);ctx.fillStyle='white';ctx.font='bold 21px system-ui';ctx.textAlign='center';ctx.fillText('×'+g.m,x,y-7);return y}
-function drawCrowd(){let n=Math.min(blue,70);for(let i=0;i<n;i++){let col=i%7,row=Math.floor(i/7);drawSoldier(W/2+(col-3)*Math.min(17,W*.025),H*.76+row*13,'#176eff',.72)}}
-function hud(){document.getElementById('blue').textContent=blue;document.getElementById('red').textContent=red}
-function start(){mode='run';overlay.style.display='none';lane=1;blue=24;red=60;dist=0;gateIndex=0;shots=[];hud()}
-function move(d){if(mode==='run')lane=Math.max(0,Math.min(2,lane+d))}
-document.getElementById('left').onclick=()=>move(-1);document.getElementById('right').onclick=()=>move(1);document.getElementById('start').onclick=start;
-let sx=0; c.addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});c.addEventListener('touchend',e=>{let dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>25)move(dx>0?1:-1)},{passive:true});
-c.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){if(e.clientX<W/2)move(-1);else move(1)}});
-function end(won){mode='end';overlay.style.display='flex';overlay.querySelector('h1').textContent=won?'VICTORY!':'DEFEAT';overlay.querySelector('div div').textContent='BLUE '+blue+'  —  RED '+red;overlay.querySelector('p').textContent=won?'Your commandos dominated the battlefield!':'The red army won this round. Try a different gate route.';document.getElementById('start').textContent='PLAY AGAIN'}
-function frame(t){let dt=Math.min((t-last)/1000||0,.04);last=t;background();if(mode==='run'){dist+=dt*1.2;let next=Math.floor(dist/1.7);if(next>gateIndex&&gateIndex<gates.length){let g=gates[gateIndex];if(lane===g.lane)blue=Math.min(220,blue*g.m);else blue=Math.max(1,blue-3);gateIndex++;hud()}for(let i=0;i<gates.length;i++){let y=drawGate(gates[i],i);if(y>H*.88&&y<H*.93){ctx.fillStyle='#fff';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText('CHOOSE YOUR GATE',W/2,y+44)}}drawCrowd();if(dist>gates.length*1.7+1){mode='battle';battle=0}}
-else if(mode==='battle'){battle+=dt;ctx.textAlign='center';ctx.fillStyle='white';ctx.font='bold 24px system-ui';ctx.fillText('FINAL BATTLE',W/2,H*.2);for(let i=0;i<Math.min(blue,45);i++)drawSoldier(W*.25+(i%6)*13,H*.56+Math.floor(i/6)*16,'#176eff',.62);for(let i=0;i<Math.min(red,45);i++)drawSoldier(W*.68+(i%6)*13,H*.56+Math.floor(i/6)*16,'#e43d39',.62);if(Math.random()<dt*10){shots.push({x:W*.32,y:H*.58+Math.random()*H*.2,v:1});shots.push({x:W*.68,y:H*.58+Math.random()*H*.2,v:-1})}for(let s of shots){s.x+=s.v*dt*W*.8;ctx.fillStyle=s.v>0?'#58c5ff':'#ff715f';ctx.fillRect(s.x,s.y,7,3)}shots=shots.filter(s=>s.x>0&&s.x<W);if(battle>1.4){blue=Math.max(0,blue-Math.max(1,Math.round(red/25)));red=Math.max(0,red-Math.max(1,Math.round(blue/18)));hud();battle=0;if(blue===0||red===0){end(blue>red)}}}
-requestAnimationFrame(frame)}
-requestAnimationFrame(frame);
+const c=document.getElementById('world'),x=c.getContext('2d');let w,h,dpr,mode='menu',camera=0,blue=32,red=45,lane=1,t=0,phase=0,shots=[];
+function resize(){dpr=Math.min(devicePixelRatio||1,2);w=innerWidth;h=innerHeight;c.width=w*dpr;c.height=h*dpr;x.setTransform(dpr,0,0,dpr,0,0)}addEventListener('resize',resize);resize();
+const rand=(a,b)=>a+Math.random()*(b-a);
+function soldier(px,py,col,s=1){x.save();x.translate(px,py);x.scale(s,s);x.fillStyle='#0008';x.beginPath();x.ellipse(0,7,6,3,0,0,7);x.fill();x.fillStyle=col;x.fillRect(-4,-2,8,9);x.fillStyle='#d9ae8c';x.beginPath();x.arc(0,-5,4,0,7);x.fill();x.fillStyle='#182638';x.fillRect(-4,-8,8,3);x.fillRect(2,-1,9,2);x.restore()}
+function ground(){let g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#173a43');g.addColorStop(.5,'#244b4a');g.addColorStop(1,'#0b2634');x.fillStyle=g;x.fillRect(0,0,w,h);
+x.fillStyle='#123d57';x.fillRect(0,0,w,h*.16);x.fillRect(0,h*.86,w,h*.14);
+x.fillStyle='#526052';x.fillRect(w*.08,h*.18,w*.84,h*.66);
+x.fillStyle='#303e3e';x.beginPath();x.moveTo(w*.28,h*.18);x.lineTo(w*.72,h*.18);x.lineTo(w*.88,h*.86);x.lineTo(w*.12,h*.86);x.fill();
+x.strokeStyle='#9fb7a044';x.setLineDash([12,13]);x.lineWidth=2;for(let i=0;i<2;i++){let xx=w*(.42+i*.16);x.beginPath();x.moveTo(xx,h*.2);x.lineTo(w/2+(xx-w/2)*1.7,h*.85);x.stroke()}x.setLineDash([]);
+for(let i=0;i<14;i++){let px=(i*113)%w,py=h*(.2+(i%5)*.13);x.fillStyle=i%2?'#315344':'#46614b';x.beginPath();x.arc(px,py,rand(7,17),0,7);x.fill()}
+}
+function fort(px,py,col){x.fillStyle='#68747a';x.fillRect(px-34,py-20,68,40);x.fillStyle=col;x.fillRect(px-40,py-28,80,12);for(let i=0;i<4;i++)x.fillRect(px-31+i*21,py-34,10,16);x.fillStyle='#1b2a32';x.fillRect(px-8,py+1,16,19)}
+function heli(px,py,scale=1){x.save();x.translate(px,py);x.scale(scale,scale);x.fillStyle='#172a35';x.beginPath();x.ellipse(0,0,19,8,0,0,7);x.fill();x.fillStyle='#83b6c6';x.fillRect(-6,-6,12,5);x.fillRect(17,-2,19,2);x.strokeStyle='#d5e5e9';x.lineWidth=2;x.beginPath();x.moveTo(-25,-11);x.lineTo(25,-11);x.moveTo(0,-11);x.lineTo(0,-18);x.stroke();x.restore()}
+function gate(px,py,m){x.strokeStyle='#b9d7df';x.lineWidth=5;x.strokeRect(px-29,py-18,58,37);x.fillStyle='#0879e9';x.fillRect(px-26,py-15,52,30);x.fillStyle='white';x.font='bold 17px system-ui';x.textAlign='center';x.fillText('×'+m,px,py+6)}
+function army(count,px,py,col,spacing=12,limit=85){for(let i=0;i<Math.min(count,limit);i++){let row=Math.floor(i/9),c=i%9;soldier(px+(c-4)*spacing,py+row*spacing,col,.82)}}
+function rain(){for(let i=0;i<115;i++){let px=(i*79+t*95)%w,py=(i*137+t*210)%h;x.strokeStyle='#d2eaff55';x.beginPath();x.moveTo(px,py);x.lineTo(px-4,py+13);x.stroke()}}
+function draw(){t+=.016;ground();if(camera===0){fort(w*.5,h*.23,'#9b4b42');fort(w*.18,h*.52,'#4e91d0');fort(w*.82,h*.52,'#b94e45');heli(w*.27,h*.31,.8);heli(w*.73,h*.38,.7);
+gate(w*.29,h*.43,2);gate(w*.5,h*.43,3);gate(w*.71,h*.43,5);
+army(blue,w*.5,h*.66,'#167cff',12,72);army(red,w*.5,h*.3,'#e24a42',12,72);
+}else{let horizon=h*.24;x.fillStyle='#152c3b';x.fillRect(0,0,w,horizon);x.fillStyle='#2c4b47';x.fillRect(0,horizon,w,h-horizon);x.fillStyle='#303d3d';x.beginPath();x.moveTo(w*.35,horizon);x.lineTo(w*.65,horizon);x.lineTo(w*1.1,h);x.lineTo(-w*.1,h);x.fill();army(blue,w*.5,h*.68,'#167cff',18,40);army(red,w*.5,h*.34,'#e24a42',18,40);fort(w*.5,h*.22,'#b94e45')}
+x.fillStyle='#ffffff18';x.fillRect(0,0,w,h);rain();
+if(mode==='play'){phase+=.016;if(phase>3){phase=0;red=Math.max(0,red-Math.max(1,Math.floor(blue/22)));blue=Math.max(0,blue-Math.max(1,Math.floor(red/30)));document.getElementById('blue').textContent=blue;document.getElementById('red').textContent=red;if(!red||!blue){mode='end';document.getElementById('overlay').style.display='flex';document.querySelector('h1').textContent=blue>red?'VICTORY':'DEFEAT';document.querySelector('.primary').textContent='PLAY AGAIN'}}}
+requestAnimationFrame(draw)}
+document.getElementById('start').onclick=()=>{blue=32;red=45;phase=0;mode='play';document.getElementById('blue').textContent=blue;document.getElementById('red').textContent=red;document.getElementById('overlay').style.display='none'};
+document.getElementById('camera').onclick=()=>{camera=1-camera;document.getElementById('view').textContent=camera?'FOLLOW VIEW':'DRONE VIEW';document.getElementById('camera').textContent='CAMERA: '+(camera?'FOLLOW':'DRONE')};
+document.getElementById('left').onclick=()=>{lane=Math.max(0,lane-1);blue=Math.max(1,blue-1);document.getElementById('blue').textContent=blue};
+document.getElementById('right').onclick=()=>{lane=Math.min(2,lane+1);blue=Math.min(180,blue+2);document.getElementById('blue').textContent=blue};
+requestAnimationFrame(draw);
 })();
 </script></body></html>
