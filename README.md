@@ -1,14 +1,15 @@
 # BlueStorm — Crowd Battle
 
-An original mobile-first 3D crowd battle prototype inspired by the broad lane-runner / army-multiplier genre. It uses original procedural commando characters rather than copied Mini Militia assets.
+An original mobile-first 3D crowd battle prototype in the lane-runner / army-multiplier genre. It uses original procedural commando characters rather than copied Mini Militia assets.
 
-## Prototype features
+## Current prototype features
 - Godot 4 project configured for the Mobile renderer
-- Drone-style elevated camera
-- Blue and red cartoon commando crowds with helmet, visor, backpack and blaster silhouettes
+- Elevated drone-style camera
+- Procedural blue and red cartoon commandos with helmet, visor, backpack and blaster silhouettes
 - Three-lane movement using touch swipes or on-screen buttons
 - Multiplier gates and crowd growth
-- End-of-track army-count victory / defeat
+- Final battle phase with visible colored projectiles
+- Projectile hits remove individual soldiers; remaining army counts determine the result
 - Rain particles, volumetric fog, glow/bloom and wet-look ground material
 - No paid assets or external dependencies
 
@@ -25,4 +26,4 @@ An original mobile-first 3D crowd battle prototype inspired by the broad lane-ru
 5. Export an APK and test on a physical Android device.
 
 ## Current limitations
-This is an early playable prototype, not a finished commercial game. Soldiers are procedural placeholder meshes; combat is currently resolved by army count at the finish rather than full individual shooting / health simulation. Detailed authored environments, animations, audio, optimization, proper reflections and device QA are future milestones. Visual effects and crowd size should be tuned on target Android hardware.
+This remains an early development prototype and has not yet been run or tested on an Android device. Combat now uses visible projectile nodes and hit-based soldier removal, but it is still a simple prototype rather than a complete tactical combat system. Placeholder procedural models, animation, audio, menus, level progression, performance tuning and device QA remain future milestones. An APK has not been built.
