@@ -19,6 +19,8 @@ var finished := false
 var battling := false
 var battle_elapsed := 0.0
 var battle_tick := 0.0
+var shot_tick := 0.0
+var projectiles: Array[Node3D] = []
 var touch_origin := Vector2.ZERO
 
 @onready var header: Label = $HUD/Header
@@ -310,6 +312,7 @@ func _start_battle() -> void:
 	battling = true
 	battle_elapsed = 0.0
 	battle_tick = 0.0
+	shot_tick = 0.0
 	hint.text = "FINAL CLASH! YOUR COMMANDOS ARE FIGHTING"
 	left_button.disabled = true
 	right_button.disabled = true
@@ -321,29 +324,65 @@ func _start_battle() -> void:
 
 func _process_battle(delta: float) -> void:
 	battle_elapsed += delta
-	battle_tick += delta
-	# Animate both formations advancing toward the center.
+	shot_tick += delta
+	# Both armies advance, aim and exchange visible projectile fire.
 	for unit in blue_team:
 		unit.position.z = move_toward(unit.position.z, -1.0, delta * 1.8)
 		unit.rotation.y = sin(battle_elapsed * 8.0 + int(unit.get_meta("unit_index"))) * 0.12
 	for unit in red_team:
 		unit.position.z = move_toward(unit.position.z, 1.0, delta * 1.8)
 		unit.rotation.y = PI + sin(battle_elapsed * 8.0 + int(unit.get_meta("unit_index"))) * 0.12
-	# Resolve casualties in short waves. A larger army has a proportional advantage.
-	if battle_tick >= 0.42:
-		battle_tick = 0.0
-		var blue_power := maxi(1, blue_team.size())
-		var red_power := maxi(1, red_team.size())
-		if blue_team.size() > 0:
-			_remove_blue(1 if red_power > blue_power else 2)
-		if red_team.size() > 0:
-			var losses := 2 if blue_power > red_power else 1
-			for i in range(mini(losses, red_team.size())):
-				var enemy := red_team.pop_back()
-				enemy.queue_free()
-		_update_hud()
-	if battle_elapsed >= 12.0 or blue_team.is_empty() or red_team.is_empty():
+	if shot_tick >= 0.32:
+		shot_tick = 0.0
+		_fire_volley(blue_team, red_team, true)
+		_fire_volley(red_team, blue_team, false)
+	_process_projectiles(delta)
+	_update_hud()
+	if battle_elapsed >= 18.0 or blue_team.is_empty() or red_team.is_empty():
 		_finish_battle()
+
+func _fire_volley(shooters: Array[Node3D], targets: Array[Node3D], blue_shots: bool) -> void:
+	if shooters.is_empty() or targets.is_empty():
+		return
+	var shot_count := mini(3, shooters.size())
+	for i in range(shot_count):
+		var shooter := shooters[(i * 7 + int(battle_elapsed * 10.0)) % shooters.size()]
+		var target := targets[(i * 5 + int(battle_elapsed * 7.0)) % targets.size()]
+		var projectile := MeshInstance3D.new()
+		var orb := SphereMesh.new()
+		orb.radius = 0.075
+		orb.height = 0.15
+		projectile.mesh = orb
+		projectile.material_override = _mat(Color(0.2, 0.85, 1.0) if blue_shots else Color(1.0, 0.25, 0.08), 0.25, 0.18)
+		projectile.position = shooter.position + Vector3(0, 0.9, -0.35 if blue_shots else 0.35)
+		projectile.set_meta("target", target)
+		projectile.set_meta("blue_shot", blue_shots)
+		add_child(projectile)
+		projectiles.append(projectile)
+
+func _process_projectiles(delta: float) -> void:
+	for i in range(projectiles.size() - 1, -1, -1):
+		var projectile := projectiles[i]
+		if not is_instance_valid(projectile):
+			projectiles.remove_at(i)
+			continue
+		var target = projectile.get_meta("target")
+		if not is_instance_valid(target):
+			projectile.queue_free()
+			projectiles.remove_at(i)
+			continue
+		var destination: Vector3 = target.position + Vector3(0, 0.85, 0)
+		projectile.position = projectile.position.move_toward(destination, delta * 24.0)
+		if projectile.position.distance_to(destination) < 0.32:
+			var blue_shot: bool = projectile.get_meta("blue_shot")
+			if blue_shot and red_team.has(target):
+				red_team.erase(target)
+				target.queue_free()
+			elif not blue_shot and blue_team.has(target):
+				blue_team.erase(target)
+				target.queue_free()
+			projectile.queue_free()
+			projectiles.remove_at(i)
 
 func _finish_battle() -> void:
 	battling = false
